@@ -30,6 +30,38 @@ travel_dbt/
 
 ---
 
+## Assumptions
+
+- **`booking_events_raw` is the source of truth for status.**
+  It is an append-only event log that cannot be overwritten, making it more
+  reliable than `bookings_raw` which is mutable (CDC-style updates).
+
+- **`bookings_raw` is the source of truth for booking metadata.**
+  Fields like `user_id`, `hotel_id`, and `price` are read from here since
+  `booking_events_raw` does not carry these fields.
+
+- **Late-arriving events are handled by always picking the latest `event_ts`.**
+  If an event arrives late but has an older `event_ts` than what we already
+  processed, `ROW_NUMBER() ORDER BY event_ts DESC` will correctly de-prioritize it.
+
+- **Duplicate events (same booking, same event_type, different timestamps)
+  are resolved by keeping the latest `event_ts`.**
+  Example: `b3` has two `confirmed` events — we keep the one with the later timestamp.
+
+- **`created_at` (booking creation date) is the date basis for Gold KPIs.**
+  This answers "how much demand did we receive per day?" — not when statuses changed.
+
+- **Only `confirmed` bookings count as realized revenue.**
+  Cancelled and pending bookings have not generated income.
+
+- **`price` does not change across status updates for the same booking.**
+  We use `MIN(price)` in the Silver aggregation — any aggregate gives the same result.
+
+- **A booking with no matching event in `booking_events_raw` is a data quality gap.**
+  We fall back to the `status` column from `bookings_raw` using `COALESCE`.
+
+---
+
 ## Architecture — Medallion Layers
 
 ### Bronze (Materialized as: `VIEW`)
@@ -157,7 +189,7 @@ dbt run
 dbt test
 
 # 9. (Optional) Generate and serve documentation UI
-dbt docs generate && dbt docs serve --port 1013
+dbt docs generate && dbt docs serve --port 10000
 ```
 
 ---
@@ -172,6 +204,36 @@ All tests are defined in `models/schema.yml` and run automatically with `dbt tes
 | `not_null` | All key columns across all layers |
 | `accepted_values` | `status` and `event_type` → only `created`, `confirmed`, `cancelled` |
 | `relationships` | `silver_bookings.hotel_id` → `bronze_hotels.hotel_id` |
+
+---
+
+## Known Limitations
+
+- **No incremental loading.** All models run as full refreshes. In production
+  with large datasets, Silver and Gold should use `incremental` materialization
+  with `updated_at` / `event_ts` as the watermark.
+
+- **No handling of price changes.** If a booking's price is updated after
+  creation, `MIN(price)` in Silver will silently pick the wrong value.
+  A production pipeline should explicitly define which price snapshot to use.
+
+- **No SCD (Slowly Changing Dimension) for hotels.** If a hotel changes its
+  city or star rating, all historical Gold KPIs will be retroactively affected.
+  A production system should use SCD Type 2 for `hotels_raw`.
+
+- **Late events beyond the current run are not reprocessed.** If an event
+  arrives after the pipeline has already run for that day, it will only be
+  reflected in the next full refresh. Incremental models with a lookback window
+  would be needed to handle this correctly.
+
+- **DuckDB is used for local development only.** In production, this pipeline
+  should run on a distributed engine (Trino or Spark) against Iceberg/Delta
+  tables in a lakehouse. The SQL is written to be compatible with standard
+  SQL and should port with minimal changes.
+
+- **No schema evolution handling.** If upstream CDC adds or removes columns,
+  models will break. A production setup should include contract testing or
+  schema enforcement at the Bronze layer.
 
 ---
 
