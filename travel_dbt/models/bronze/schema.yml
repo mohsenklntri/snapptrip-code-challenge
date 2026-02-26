@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: bronze_bookings
+    description: >
+      Raw booking records loaded from the CSV seed.
+      One row per status change — multiple rows can exist for the same booking_id.
+      This is the event-sourced raw layer with no business logic applied.
+    columns:
+      - name: booking_id
+        description: Unique identifier for a booking (repeated per status change)
+      - name: user_id
+        description: The user who made the booking
+        tests:
+          - not_null
+      - name: hotel_id
+        description: The hotel being booked
+        tests:
+          - not_null
+      - name: status
+        description: Booking status at the time of this row
+        tests:
+          - accepted_values:
+              values: ['created', 'confirmed', 'cancelled']
+      - name: price
+        description: Booking price in local currency
+        tests:
+          - not_null
+      - name: created_at
+        description: Timestamp when the booking was originally created
+      - name: updated_at
+        description: Timestamp when this status row was written
+      - name: ingested_at
+        description: Timestamp when dbt loaded this data into the warehouse
+
+  - name: bronze_booking_events
+    description: >
+      Append-only event log for booking state changes.
+      Every status transition (created → confirmed → cancelled) is one row.
+      This is the source of truth for booking status.
+    columns:
+      - name: booking_id
+        description: References the booking this event belongs to
+        tests:
+          - not_null
+      - name: event_type
+        description: The type of state change that occurred
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['created', 'confirmed', 'cancelled']
+      - name: event_ts
+        description: When this event occurred
+        tests:
+          - not_null
+      - name: ingested_at
+        description: Timestamp when dbt loaded this data into the warehouse
+
+  - name: bronze_hotels
+    description: >
+      Hotel dimension data — one row per hotel.
+      Slowly-changing dimension (hotels rarely change city or star rating).
+    columns:
+      - name: hotel_id
+        description: Unique identifier for a hotel
+        tests:
+          - unique
+          - not_null
+      - name: city
+        description: City where the hotel is located
+        tests:
+          - not_null
+      - name: star_rating
+        description: Hotel star rating (1-5)
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
