@@ -1,0 +1,38 @@
+name: 'travel_dbt'
+version: '1.0.0'
+config-version: 2
+
+# The profile that dbt uses to connect to your data warehouse
+profile: 'travel_dbt'
+
+# Directories where dbt looks for models, seeds, etc.
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Model configurations per layer
+# Each layer has a different materialization strategy:
+#   bronze → view   (no storage cost, always fresh from seed)
+#   silver → table  (persisted, one row per booking)
+#   gold   → table  (persisted, aggregated KPIs)
+models:
+  travel_dbt:
+    bronze:
+      +materialized: view
+      +schema: bronze
+
+    silver:
+      +materialized: table
+      +schema: silver
+
+    gold:
+      +materialized: table
+      +schema: gold
