@@ -18,12 +18,14 @@ travel_dbt/
     ├── bronze/
     │   ├── bronze_bookings.sql
     │   ├── bronze_booking_events.sql
-    │   └── bronze_hotels.sql
+    │   ├── bronze_hotels.sql
+    │   └── schema.yml            # Tests & documentation for bronze models
     ├── silver/
-    │   └── silver_bookings.sql
-    ├── gold/
-    │   └── gold_daily_city_kpis.sql
-    └── schema.yml                # Tests & documentation for all models
+    │   ├── silver_bookings.sql
+    │   └── schema.yml            # Tests & documentation for silver model
+    └── gold/
+        ├── gold_daily_city_kpis.sql
+        └── schema.yml            # Tests & documentation for gold model
 ```
 
 ---
