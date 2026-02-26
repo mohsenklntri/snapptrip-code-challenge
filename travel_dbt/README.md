@@ -11,19 +11,19 @@ analytics-ready KPIs using a Bronze → Silver → Gold medallion architecture.
 travel_dbt/
 ├── dbt_project.yml
 ├── seeds/
-│      ├── bookings_raw.csv          # Raw booking records (event-sourced, multi-row per booking)
-│      ├── booking_events_raw.csv    # Append-only event log (source of truth for status)
-│      └── hotels_raw.csv            # Hotel dimension (city, star rating)
+│   ├── bookings_raw.csv          # Raw booking records (event-sourced, multi-row per booking)
+│   ├── booking_events_raw.csv    # Append-only event log (source of truth for status)
+│   └── hotels_raw.csv            # Hotel dimension (city, star rating)
 └── models/
-         ├── bronze/
-         │     ├── bronze_bookings.sql
-         │     ├── bronze_booking_events.sql
-         │     └── bronze_hotels.sql
-         ├── silver/
-         │     └── silver_bookings.sql
-         ├── gold/
-         │     └── gold_daily_city_kpis.sql
-         └── schema.yml                 # Tests & documentation for all models
+    ├── bronze/
+    │   ├── bronze_bookings.sql
+    │   ├── bronze_booking_events.sql
+    │   └── bronze_hotels.sql
+    ├── silver/
+    │   └── silver_bookings.sql
+    ├── gold/
+    │   └── gold_daily_city_kpis.sql
+    └── schema.yml                # Tests & documentation for all models
 ```
 
 ---
