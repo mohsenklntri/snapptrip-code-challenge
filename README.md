@@ -135,11 +135,11 @@ dependency graph and runs models in the correct order.
 # 1. Create python virtual environment
 python -m venv .venv
 
-# 2. Install requirement packages
-pip install -r requirements.txt
-
-# 3. Activate your virtual environment
+# 2. Activate your virtual environment
 source venv/bin/activate
+
+# 3. Install requirement packages
+pip install -r requirements.txt
 
 # 4. Go into the project folder
 cd travel_dbt
