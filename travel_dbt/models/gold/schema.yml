@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: gold_daily_city_kpis
+    description: >
+      Daily booking KPIs aggregated by city and star rating.
+      Use this table for dashboards, reports, and business monitoring.
+      Date is based on booking creation date (not last update).
+    columns:
+      - name: booking_date
+        description: The date the bookings were created (YYYY-MM-DD)
+        tests:
+          - not_null
+      - name: city
+        description: City of the hotel
+      - name: star_rating
+        description: Star rating of the hotel (1-5)
+      - name: total_bookings
+        description: Total number of bookings created on this date in this city
+        tests:
+          - not_null
+      - name: confirmed_bookings
+        description: Number of bookings that ended up confirmed
+      - name: cancelled_bookings
+        description: Number of bookings that ended up cancelled
+      - name: pending_bookings
+        description: Number of bookings still in created/pending state
+      - name: cancellation_rate_pct
+        description: Percentage of bookings that were cancelled (0-100)
+      - name: confirmed_revenue
+        description: Total revenue from confirmed bookings only
+      - name: avg_booking_price
+        description: Average price across all bookings (regardless of status)
